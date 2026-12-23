@@ -20,33 +20,18 @@ def zscore_normalization(X):
     return X_norm, mu, sigma
 
 
-def compute_cost(X, y, w, b):
-    m = X.shape[0]
-
-    cost = 0.0
-
-    for i in range(m):
-        err = ((np.dot(w, X[i]) + b) - y[i]) ** 2
-        cost += err
-
-    return cost / (2 * m)
+def compute_cost(X_norm, y, w, b):
+    err = X_norm @ w + b - y
+    return (err @ err) / (2 * err.shape[0])
 
 
 def compute_gradient(X_norm, y, w, b):
-    m, n = X_norm.shape
+    m = X_norm.shape[0]
+    err = X_norm @ w + b - y
 
     # derviative term
-    dj_dw = np.zeros(n)
-    dj_db = 0.0
-
-    for i in range(m):
-        err = (np.dot(w, X_norm[i]) + b) - y[i]
-        for j in range(n):
-            dj_dw[j] += err * X_norm[i, j]
-        dj_db += err
-
-    dj_dw /= m
-    dj_db /= m
+    dj_dw = X_norm.T @ err / m
+    dj_db = np.mean(err)
 
     return dj_dw, dj_db
 
@@ -69,13 +54,12 @@ def gradient_descent(X_norm, y, alpha=0.00001, num_iters=100):
 
 def main():
 
-    iterations = 10
+    iterations = 1000
     alpha = 0.01
 
     # rescaling feature
     X_norm, _, _ = zscore_normalization(X_train)
     _, _, j_hist = gradient_descent(X_norm, y_train, alpha, iterations)
-    print(j_hist)
 
     check_gradient_descent(j_hist, iterations)
 
