@@ -7,11 +7,12 @@ from compute import gradient_descent
 # check gradient descent is working
 def check_gradient_descent(j_hist, num_items):
 
-    plt.plot(np.arange(num_items), j_hist)
+    plt.plot(np.arange(num_items), j_hist, label="learning curve")
     plt.title("Check gradient descent")
 
     plt.xlabel("#Iterations")
     plt.ylabel("J( w(vector), b )")
+    plt.legend()
 
 
 def try_learning_rate(X_norm, y_train, alpha_list, num_iters):
