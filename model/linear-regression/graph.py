@@ -53,6 +53,7 @@ def feature_target_scatter(X_norm, X_train, y_train, w, b, feature_list):
             ax.scatter(X_train[:, i], y_train, label="target")
             ax.set_xlabel(feature_list[i])
             ax.scatter(X_train[:, i], y_hats, color="orange", label="predict")
+            ax.legend()
         else:
             ax.axis("off")  # hide unused boxes
 
