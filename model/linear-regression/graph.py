@@ -37,7 +37,9 @@ def try_learning_rate(X_norm, y_train, alpha_list, num_iters):
     plt.ylabel("j(w(vector),b)")
 
 
-def feature_target_scatter(X_norm, X_train, y_train, w, b, feature_list):
+def feature_target_scatter(
+    X_norm, X_train, y_train, w, b, feature_list, color="orange"
+):
     m, n = X_train.shape
     ncols = 4
     nrows = (n + ncols - 1) // ncols  # 2 rows when n is 5 to 8
@@ -54,7 +56,7 @@ def feature_target_scatter(X_norm, X_train, y_train, w, b, feature_list):
         if i < n:
             ax.scatter(X_train[:, i], y_train, label="target")
             ax.set_xlabel(feature_list[i])
-            ax.scatter(X_train[:, i], y_hats, color="orange", label="predict")
+            ax.scatter(X_train[:, i], y_hats, color={color}, label="predict")
             ax.legend()
         else:
             ax.axis("off")  # hide unused boxes
@@ -63,7 +65,6 @@ def feature_target_scatter(X_norm, X_train, y_train, w, b, feature_list):
         ax.set_ylabel("Price (1000$)")  # label the left side of each row
 
     plt.tight_layout()
-    plt.show()
 
 
 def generalteGraphCompareModel(
@@ -71,86 +72,41 @@ def generalteGraphCompareModel(
 ):
     alpha, alpha_phi = alpha_dist.values()
     iterations, iterations_phi = iterations_dist.values()
-
     mu1, sigma1, _, _ = states
+    y = np.asarray(y_train[:length], dtype=float)
 
-    graph_phi = f"#With Ploynomial alpha: {alpha_phi}, iterations: {iterations_phi}\n"
-    graph_normal = f"#Without Ploynomial alpha: {alpha}, iterations: {iterations}\n"
-    graph_target = f"#Target\n"
+    def cost(pred):
+        return np.mean((np.asarray(pred) - y) ** 2) / 2
 
-    for index, lambda_ in enumerate([0, 0.1, 1, 3, 10, 30]):
+    def header(label, prefix, with_cost=True):
+        text = f"{label:<8}" + "".join(f"{prefix + str(i):>11}" for i in range(length))
+        return text + (f"{'cost':>13}" if with_cost else "") + "\n"
+
+    def row(label, values, with_cost=True):
+        text = f"{label:<8}" + "".join(f"{v:>11.4f}" for v in values)
+        return text + (f"{cost(values):>13.4f}" if with_cost else "") + "\n"
+
+    # Polynomial
+    graph_phi = f"#With Polynomial alpha: {alpha_phi}, iterations: {iterations_phi}\n"
+    graph_phi += header("lambda", "x")
+    for lambda_ in [0, 0.1, 1, 3, 10, 30]:
         w_phi, b_phi, _ = gradient_descent_phi(
             phi_train, y_train, alpha_phi, iterations_phi, lambda_=lambda_
         )
+        pred_phi = [
+            predict_phi(X_train[i], states, w_phi, b_phi) for i in range(length)
+        ]
+        graph_phi += row(str(lambda_), pred_phi)
 
-        row = ""
-        total_cost_phi = 0.0
-        tatal_cost = 0.0
-        for i in range(length):
-            space = 8
-            if index == 0:
-                has_lambda_column = "lambda" if i == 0 else ""
-                graph_phi += f"{has_lambda_column}{' ' * space}x{i}"
+    # Without polynomial (เทรนครั้งเดียว)
+    w, b, _ = gradient_descent(X_norm, y_train, alpha, iterations)
+    pred = [predict(X_train[i], mu1, sigma1, w, b) for i in range(length)]
 
-                # withoutd ploynomial
-                skin_first_column = (space + 6) if i == 0 else space
-                graph_normal += f"{' ' * skin_first_column}x{i}"
+    graph_normal = f"#Without Polynomial alpha: {alpha}, iterations: {iterations}\n"
+    graph_normal += header("", "x") + row("", pred)
 
-                # target
-                graph_target += f"{' ' * skin_first_column}x{i}"
-
-                if i == length - 1:
-                    graph_phi += f"{' ' * space}total_cost\n"
-                    graph_normal += f"{' ' * skin_first_column}total_cost\n"
-                    graph_target += "\n"
-
-            # withoutd ploynomial
-            if index == 1:
-                w, b, _ = gradient_descent(
-                    X_norm,
-                    y_train,
-                    alpha,
-                    iterations,
-                )
-
-                prediction = f"{predict(X_train[i], mu1, sigma1, w, b):.4f}"
-
-                tatal_cost += float(prediction) - y_train[i]
-
-                skin_first_column = (
-                    (space + 6) if i == 0 else (2 + space) - (len(prediction))
-                )
-
-                graph_normal += f"{" " * skin_first_column}{prediction}"
-
-                if i == length - 1:
-                    graph_normal += f"{" " * skin_first_column}{tatal_cost:.4f}\n"
-
-                y_train_str = f"{y_train[i]:.4f}"
-                skin_first_column_target = (
-                    (space + 6) if i == 0 else (2 + space) - (len(y_train_str))
-                )
-                graph_target += f"{" " * skin_first_column_target}{y_train_str}"
-
-            prediction_phi = f"{predict_phi(X_train[i], states, w_phi, b_phi):.4f}"
-
-            remain_space = 0
-
-            if i == 0:
-                remain_space = (6 - len(str(lambda_))) + space
-                row += f"{lambda_}{' ' * remain_space}"
-                remain_space = 0
-
-            remain_space = (space + 2) - len(prediction_phi)
-            row += f"{prediction_phi}{' ' * remain_space}"
-
-            total_cost_phi += float(prediction_phi) - y_train[i]
-
-            if i == length - 1:
-                row += f"{total_cost_phi:.4f}"
-
-        row += "\n"
-        graph_phi += row
+    # Target
+    graph_target = "#Target\n" + header("", "y", False) + row("", y, False)
 
     print(graph_phi)
     print(graph_normal)

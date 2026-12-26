@@ -15,28 +15,36 @@ from compute_polynomial import prepare_train, gradient_descent_phi, predict_phi
 def main():
 
     iterations = 1000
-    alpha = 0.1
+    alpha = 0.2
 
     iterations_phi = 1000
-    alpha_phi = 0.01
+    alpha_phi = 0.1
 
     X_norm, mu, sigma = zscore_normalization(X_train)
     phi_train, states = prepare_train(X_train)
 
-    generalteGraphCompareModel(
-        phi_train,
-        states,
-        X_norm,
-        X_train,
-        y_train,
-        {"alpha": alpha, "alpha_phi": alpha_phi},
-        {"iterations": iterations, "iterations_phi": iterations_phi},
-        length=6,
+    w, b, _ = gradient_descent(X_norm, y_train, alpha, iterations)
+    w_phi, b_phi, _ = gradient_descent_phi(
+        phi_train, y_train, alpha_phi, iterations_phi, lambda_=0.0
     )
 
-    # feature_target_scatter(
-    #     X_norm[0:100], X_train[0:100], y_train[0:100], w, b, feature_names
+    # generalteGraphCompareModel(
+    #     phi_train,
+    #     states,
+    #     X_norm,
+    #     X_train,
+    #     y_train,
+    #     {"alpha": alpha, "alpha_phi": alpha_phi},
+    #     {"iterations": iterations, "iterations_phi": iterations_phi},
+    #     length=101,
     # )
+    feature_target_scatter(
+        X_norm[0:100], X_train[0:100], y_train[0:100], w, b, feature_names, color="red"
+    )
+
+    feature_target_scatter(
+        phi_train[0:100], X_train[0:100], y_train[0:100], w_phi, b_phi, feature_names
+    )
 
     # try_learning_rate(
     #     X_norm,
